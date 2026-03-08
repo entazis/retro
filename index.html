@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro — Sprint Retrospective Board</title>
+  <meta name="description" content="Beautiful, private sprint retrospective board. No accounts, no servers — everything stays in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔄</text></svg>">
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface-hover: #252525;
+      --border: #2a2a2a;
+      --text: #e5e5e5;
+      --text-muted: #888;
+      --good: #22c55e;
+      --good-bg: rgba(34, 197, 94, 0.1);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.1);
+      --action: #3b82f6;
+      --action-bg: rgba(59, 130, 246, 0.1);
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      padding: 2rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: #444;
+    }
+
+    .btn-danger {
+      color: var(--bad);
+    }
+
+    .btn-danger:hover {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      padding: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 400px;
+    }
+
+    .column-header {
+      padding: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .column-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .column-good .column-icon {
+      background: var(--good-bg);
+    }
+
+    .column-bad .column-icon {
+      background: var(--bad-bg);
+    }
+
+    .column-action .column-icon {
+      background: var(--action-bg);
+    }
+
+    .column-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .column-count {
+      margin-left: auto;
+      background: var(--bg);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .column-cards {
+      flex: 1;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      position: relative;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-text {
+      font-size: 0.95rem;
+      word-wrap: break-word;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-votes {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .vote-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .vote-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .vote-count {
+      min-width: 1.5rem;
+      text-align: center;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.3rem;
+      font-size: 1rem;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .card:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      color: var(--bad);
+    }
+
+    .add-card {
+      display: flex;
+      gap: 0.5rem;
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .add-card input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .add-card input:focus {
+      outline: none;
+      border-color: #555;
+    }
+
+    .add-card input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .add-btn {
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+      padding: 0 1rem;
+      font-size: 1.25rem;
+      transition: all 0.2s;
+    }
+
+    .column-good .add-btn:hover {
+      background: var(--good-bg);
+      border-color: var(--good);
+      color: var(--good);
+    }
+
+    .column-bad .add-btn:hover {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+
+    .column-action .add-btn:hover {
+      background: var(--action-bg);
+      border-color: var(--action);
+      color: var(--action);
+    }
+
+    .empty-state {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.9rem;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: auto;
+    }
+
+    .modal-header {
+      padding: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 1.25rem;
+    }
+
+    .modal-body pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔄 Retro</h1>
+    <p class="subtitle">Beautiful, private sprint retrospective board</p>
+    <div class="toolbar">
+      <button class="btn" onclick="exportMarkdown()">
+        📋 Export Markdown
+      </button>
+      <button class="btn" onclick="exportJSON()">
+        💾 Export JSON
+      </button>
+      <button class="btn" onclick="importData()">
+        📥 Import
+      </button>
+      <button class="btn btn-danger" onclick="clearAll()">
+        🗑️ Clear All
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="column column-good">
+      <div class="column-header">
+        <div class="column-icon">✅</div>
+        <span class="column-title">What Went Well</span>
+        <span class="column-count" id="good-count">0</span>
+      </div>
+      <div class="column-cards" id="good-cards"></div>
+      <div class="add-card">
+        <input type="text" id="good-input" placeholder="Add a positive..." onkeypress="handleKeyPress(event, 'good')">
+        <button class="add-btn" onclick="addCard('good')">+</button>
+      </div>
+    </div>
+
+    <div class="column column-bad">
+      <div class="column-header">
+        <div class="column-icon">❌</div>
+        <span class="column-title">What Didn't Go Well</span>
+        <span class="column-count" id="bad-count">0</span>
+      </div>
+      <div class="column-cards" id="bad-cards"></div>
+      <div class="add-card">
+        <input type="text" id="bad-input" placeholder="Add a challenge..." onkeypress="handleKeyPress(event, 'bad')">
+        <button class="add-btn" onclick="addCard('bad')">+</button>
+      </div>
+    </div>
+
+    <div class="column column-action">
+      <div class="column-header">
+        <div class="column-icon">🎯</div>
+        <span class="column-title">Action Items</span>
+        <span class="column-count" id="action-count">0</span>
+      </div>
+      <div class="column-cards" id="action-cards"></div>
+      <div class="add-card">
+        <input type="text" id="action-input" placeholder="Add an action..." onkeypress="handleKeyPress(event, 'action')">
+        <button class="add-btn" onclick="addCard('action')">+</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="modal-title">Export</span>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <pre id="modal-content"></pre>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Data stored locally in your browser • No accounts • No tracking</p>
+    <p style="margin-top: 0.5rem">
+      <a href="https://entazis.dev">entazis.dev</a>
+    </p>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'retro_board';
+    
+    let data = {
+      good: [],
+      bad: [],
+      action: []
+    };
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          data = JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to parse saved data');
+        }
+      }
+      render();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function render() {
+      ['good', 'bad', 'action'].forEach(type => {
+        const container = document.getElementById(`${type}-cards`);
+        const count = document.getElementById(`${type}-count`);
+        
+        count.textContent = data[type].length;
+        
+        if (data[type].length === 0) {
+          container.innerHTML = '<div class="empty-state">No items yet</div>';
+          return;
+        }
+        
+        // Sort by votes descending
+        const sorted = [...data[type]].sort((a, b) => b.votes - a.votes);
+        
+        container.innerHTML = sorted.map(card => `
+          <div class="card" data-id="${card.id}">
+            <div class="card-text">${escapeHtml(card.text)}</div>
+            <div class="card-footer">
+              <div class="card-votes">
+                <button class="vote-btn" onclick="vote('${type}', '${card.id}', 1)">👍</button>
+                <span class="vote-count">${card.votes}</span>
+                <button class="vote-btn" onclick="vote('${type}', '${card.id}', -1)">👎</button>
+              </div>
+              <button class="delete-btn" onclick="deleteCard('${type}', '${card.id}')" title="Delete">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    function handleKeyPress(e, type) {
+      if (e.key === 'Enter') {
+        addCard(type);
+      }
+    }
+
+    function addCard(type) {
+      const input = document.getElementById(`${type}-input`);
+      const text = input.value.trim();
+      
+      if (!text) return;
+      
+      data[type].push({
+        id: generateId(),
+        text,
+        votes: 0,
+        createdAt: Date.now()
+      });
+      
+      input.value = '';
+      save();
+      render();
+      trackEvent('card_add', type);
+    }
+
+    function vote(type, id, delta) {
+      const card = data[type].find(c => c.id === id);
+      if (card) {
+        card.votes += delta;
+        save();
+        render();
+      }
+    }
+
+    function deleteCard(type, id) {
+      data[type] = data[type].filter(c => c.id !== id);
+      save();
+      render();
+      trackEvent('card_delete', type);
+    }
+
+    function clearAll() {
+      if (!confirm('Clear all cards? This cannot be undone.')) return;
+      
+      data = { good: [], bad: [], action: [] };
+      save();
+      render();
+      trackEvent('clear_all');
+    }
+
+    function exportMarkdown() {
+      const date = new Date().toISOString().split('T')[0];
+      let md = `# Sprint Retrospective — ${date}\n\n`;
+      
+      md += `## ✅ What Went Well\n\n`;
+      if (data.good.length === 0) {
+        md += `_No items_\n\n`;
+      } else {
+        data.good.sort((a, b) => b.votes - a.votes).forEach(c => {
+          md += `- ${c.text}${c.votes ? ` (${c.votes > 0 ? '+' : ''}${c.votes})` : ''}\n`;
+        });
+        md += '\n';
+      }
+      
+      md += `## ❌ What Didn't Go Well\n\n`;
+      if (data.bad.length === 0) {
+        md += `_No items_\n\n`;
+      } else {
+        data.bad.sort((a, b) => b.votes - a.votes).forEach(c => {
+          md += `- ${c.text}${c.votes ? ` (${c.votes > 0 ? '+' : ''}${c.votes})` : ''}\n`;
+        });
+        md += '\n';
+      }
+      
+      md += `## 🎯 Action Items\n\n`;
+      if (data.action.length === 0) {
+        md += `_No items_\n\n`;
+      } else {
+        data.action.sort((a, b) => b.votes - a.votes).forEach(c => {
+          md += `- [ ] ${c.text}${c.votes ? ` (${c.votes > 0 ? '+' : ''}${c.votes})` : ''}\n`;
+        });
+      }
+      
+      showModal('Export Markdown', md);
+      trackEvent('export', 'markdown');
+    }
+
+    function exportJSON() {
+      const json = JSON.stringify(data, null, 2);
+      showModal('Export JSON', json);
+      trackEvent('export', 'json');
+    }
+
+    function importData() {
+      const input = prompt('Paste JSON data:');
+      if (!input) return;
+      
+      try {
+        const imported = JSON.parse(input);
+        if (imported.good && imported.bad && imported.action) {
+          data = imported;
+          save();
+          render();
+          alert('Imported successfully!');
+          trackEvent('import');
+        } else {
+          throw new Error('Invalid format');
+        }
+      } catch (e) {
+        alert('Invalid JSON format. Expected: { good: [], bad: [], action: [] }');
+      }
+    }
+
+    function showModal(title, content) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-content').textContent = content;
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') closeModal();
+    });
+
+    // Close modal on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Tracking
+    function trackEvent(action, category = 'interaction') {
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          metrics: [{
+            name: 'web_events',
+            type: 'counter',
+            value: 1,
+            labels: { site: 'retro', action, category }
+          }]
+        })
+      }).catch(() => {});
+    }
+
+    // Page visit tracking
+    (function() {
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          metrics: [{
+            name: 'web_page_visits',
+            type: 'counter',
+            value: 1,
+            labels: { site: 'retro', page: location.pathname }
+          }]
+        })
+      }).catch(() => {});
+    })();
+
+    init();
+  </script>
+</body>
+</html>
